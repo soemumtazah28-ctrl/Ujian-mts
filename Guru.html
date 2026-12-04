@@ -10,6 +10,20 @@
 <div class="grid2"><button class="kuning" onclick="downloadTemplate()">⬇️ DOWNLOAD TEMPLATE</button><button class="ungu" onclick="document.getElementById('fileTemplate').click()">⬆️ UPLOAD TEMPLATE</button></div>
 <input type="file" id="fileTemplate" accept=".csv" style="display:none" onchange="uploadTemplate(this)">
 <p style="text-align:center;font-size:11px;color:#888;margin:2px 0">Download -> Isi 50 soal di Excel -> Upload -> Langsung jadi 50 kotak soal</p>
+<div style="background:#fff8e1;border:1.5px solid #ffcc00;padding:12px;border-radius:12px;margin-bottom:10px"><b>📋 TEMPEL SOAL DARI WORD / PDF - 50 SOAL SEKALIGUS</b><p style="font-size:12px;color:#555;margin:4px 0">Copy dari Word -&gt; Paste di sini -&gt; Klik tombol di bawah</p><textarea id="bulkSoal" rows="8" placeholder="Tempel di sini... Contoh:
+1. Apa ibu kota Indonesia?
+A. Jakarta
+B. Bandung
+C. Surabaya
+D. Medan
+Kunci: A
+
+2. 2+2 = ?
+A. 3
+B. 4
+C. 5
+D. 6
+Kunci: B"></textarea><div class="grid2"><button class="kuning" onclick="parseBulk()">✨ JADIIN SOAL OTOMATIS</button><button class="abu" onclick="document.getElementById('bulkSoal').value=''" style="background:#78909c;color:#fff">🗑️ HAPUS TEMPELAN</button></div><p id="bulkInfo" style="font-size:12px;text-align:center;color:#0b6e4f;font-weight:700"></p></div>
 <div id="listSoal"></div>
 <div class="grid2"><button class="biru" onclick="tambahPG()">+ PG</button><button class="biru" onclick="tambahEssay()">+ ESSAY</button></div>
 <button class="hijau" style="width:100%" onclick="simpan()">💾 SIMPAN SOAL (Masih Terkunci)</button>
@@ -29,7 +43,7 @@ let lagiMenyimpan=false;
 let sudahSimpan={}; try{ sudahSimpan=JSON.parse(localStorage.getItem('sudah_simpan')||'{}'); }catch(e){ sudahSimpan={}; }
 function simpan(){
   if(lagiMenyimpan){ alert("Lagi menyimpan, tunggu bentar bos..."); return; }
-  let boxes=document.querySelectorAll('.box'); if(boxes.length==0){alert("Belum ada soal!");return;}
+  let boxes=document.querySelectorAll('#listSoal .box'); if(boxes.length==0){alert("Belum ada soal!");return;}
   let lihat={}; let dobel="";
   boxes.forEach((b,i)=>{ let teks=(b.querySelector('.soal').value||"").trim().toLowerCase().replace(/\s+/g,' '); if(!teks) return; if(lihat[teks]){ dobel+="Soal No."+lihat[teks]+" sama dengan Soal No."+(i+1)+" : "+teks.substring(0,50)+"\n"; } else { lihat[teks]=i+1; } });
   if(dobel){ alert("⛔ ADA SOAL DOBEL BOS!\n\n"+dobel+"\nHapus salah satu dulu baru SIMPAN."); return; }
@@ -45,18 +59,58 @@ function bukaUjian(){ fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'C
 function tutupUjian(){ fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"tutupUjian",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis()})}).then(()=>{alert("🔴 UJIAN DITUTUP! Siswa tidak bisa masuk lagi.");}); }
 function hapusSemua(){ if(prompt("Password Admin:")!=="MTs 2026"){alert("Password Salah!");return;} if(!confirm("YAKIN hapus semua?")) return; fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"hapusData"})}).then(()=>{alert("Semua data terhapus!");}); }
 function downloadTemplate(){ let csv="tipe,soal,a,b,c,d,kunci\n"; csv+="PG,Contoh: Apa ibu kota Indonesia?,Jakarta,Bandung,Surabaya,Medan,A\n"; for(let i=2;i<=50;i++){ csv+="PG,,,,,,\n"; } csv+="ESSAY,Contoh soal essay,,,,,\n"; let blob=new Blob(["\ufeff"+csv],{type:'text/csv'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="Template-50-Soal-"+document.getElementById('mapel').value+"-"+document.getElementById('kelas').value+"-"+getSemester()+"-"+getJenis()+".csv"; a.click(); }
-function uploadTemplate(input){ let f=input.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(e){ let lines=e.target.result.split("\n"); let count=0; let lihatUp={}; let dobelUp=""; lines.forEach((line,idx)=>{ if(idx==0||!line.trim()) return; let cols=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c=>c.replace(/^"|"$/g,'').trim()); if(!cols[1]) return; let teksUp=cols[1].trim().toLowerCase(); if(lihatUp[teksUp]){ dobelUp+=cols[1].substring(0,40)+"\n"; return; } lihatUp[teksUp]=1; if(cols[0].toUpperCase().includes("ESSAY")){ tambahEssay(); let boxes=document.querySelectorAll('.box'); boxes[boxes.length-1].querySelector('.soal').value=cols[1]; } else { tambahPG(); let boxes=document.querySelectorAll('.box'); let b=boxes[boxes.length-1]; b.querySelector('.soal').value=cols[1]||""; b.querySelector('.a').value=cols[2]||""; b.querySelector('.b').value=cols[3]||""; b.querySelector('.c').value=cols[4]||""; b.querySelector('.d').value=cols[5]||""; if(cols[6]) b.querySelector('.kunci').value=cols[6].toUpperCase(); } count++; }); simpanDraf(); if(dobelUp) alert("⚠️ Ada soal dobel di file Template, yang dobel di-skip:\n"+dobelUp); alert("✅ "+count+" soal dari Template berhasil dimuat! Cek dulu, lalu klik SIMPAN SOAL."); }; r.readAsText(f); }
+function uploadTemplate(input){ let f=input.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(e){ let lines=e.target.result.split("\n"); let count=0; let lihatUp={}; let dobelUp=""; lines.forEach((line,idx)=>{ if(idx==0||!line.trim()) return; let cols=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c=>c.replace(/^"|"$/g,'').trim()); if(!cols[1]) return; let teksUp=cols[1].trim().toLowerCase(); if(lihatUp[teksUp]){ dobelUp+=cols[1].substring(0,40)+"\n"; return; } lihatUp[teksUp]=1; if(cols[0].toUpperCase().includes("ESSAY")){ tambahEssay(); let boxes=document.querySelectorAll('#listSoal .box'); boxes[boxes.length-1].querySelector('.soal').value=cols[1]; } else { tambahPG(); let boxes=document.querySelectorAll('#listSoal .box'); let b=boxes[boxes.length-1]; b.querySelector('.soal').value=cols[1]||""; b.querySelector('.a').value=cols[2]||""; b.querySelector('.b').value=cols[3]||""; b.querySelector('.c').value=cols[4]||""; b.querySelector('.d').value=cols[5]||""; if(cols[6]) b.querySelector('.kunci').value=cols[6].toUpperCase(); } count++; }); simpanDraf(); if(dobelUp) alert("⚠️ Ada soal dobel di file Template, yang dobel di-skip:\n"+dobelUp); alert("✅ "+count+" soal dari Template berhasil dimuat! Cek dulu, lalu klik SIMPAN SOAL."); }; r.readAsText(f); }
+function parseBulk(){
+  let teks=document.getElementById('bulkSoal').value;
+  if(!teks.trim()){ alert("Tempel dulu soalnya bos! Copy dari Word terus paste di sini."); return; }
+  let potongan=teks.split(/\n(?=\s*(?:Soal\s*)?\d{1,3}[\.\)]\s)/);
+  let berhasil=0;
+  potongan.forEach(p=>{
+    p=p.trim(); if(!p) return;
+    p=p.replace(/^\s*(?:Soal\s*)?\d{1,3}[\.\)]\s*/i,"");
+    if(p.length<5) return;
+    let kunci="";
+    let mKunci=p.match(/(?:Kunci(?:\s*Jawaban)?|Jawaban\s*Benar|Jawaban)\s*[:\-]\s*([A-D])/i);
+    if(mKunci) kunci=mKunci[1].toUpperCase();
+    p=p.replace(/(?:Kunci(?:\s*Jawaban)?|Jawaban\s*Benar|Jawaban)\s*[:\-]\s*[A-D].*/i,"").trim();
+    let mA=p.match(/(?:^|\n)\s*A[\.\)\:\-]\s*([\s\S]*?)(?=\n\s*B[\.\)\:\-])/i);
+    let mB=p.match(/\n\s*B[\.\)\:\-]\s*([\s\S]*?)(?=\n\s*C[\.\)\:\-])/i);
+    let mC=p.match(/\n\s*C[\.\)\:\-]\s*([\s\S]*?)(?=\n\s*D[\.\)\:\-])/i);
+    let mD=p.match(/\n\s*D[\.\)\:\-]\s*([\s\S]*)/i);
+    if(mA && mB && mC && mD){
+      tambahPG();
+      let boxes=document.querySelectorAll('#listSoal .box');
+      let b=boxes[boxes.length-1];
+      let soalTeks=p.split(/\n\s*A[\.\)\:\-]/)[0].trim();
+      b.querySelector('.soal').value=soalTeks;
+      b.querySelector('.a').value=mA[1].trim().replace(/\n/g,' ');
+      b.querySelector('.b').value=mB[1].trim().replace(/\n/g,' ');
+      b.querySelector('.c').value=mC[1].trim().replace(/\n/g,' ');
+      b.querySelector('.d').value=mD[1].trim().replace(/\n/g,' ').split(/\n/)[0];
+      if(kunci) b.querySelector('.kunci').value=kunci;
+      berhasil++;
+    } else {
+      tambahEssay();
+      let boxes=document.querySelectorAll('#listSoal .box');
+      boxes[boxes.length-1].querySelector('.soal').value=p.substring(0,2000);
+      berhasil++;
+    }
+  });
+  simpanDraf();
+  document.getElementById('bulkInfo').innerText="✅ Berhasil jadi "+berhasil+" soal! Cek dulu, lalu klik SIMPAN SOAL.";
+  alert("✅ "+berhasil+" soal berhasil dibuat dari tempelan!\nCek dulu, lalu SIMPAN.");
+}
 let lagiMuat=false;
 function getKunci(){ return 'draf_' + document.getElementById('mapel').value + '_' + document.getElementById('kelas').value + '_' + getSemester() + '_' + getJenis(); }
 function simpanDraf(){ if(lagiMuat) return; let wadah=document.getElementById('listSoal'); wadah.querySelectorAll('input, textarea, select').forEach(function(el){ if(el.type==='checkbox'||el.type==='radio'){ if(el.checked) el.setAttribute('checked','checked'); else el.removeAttribute('checked'); } else { el.setAttribute('value',el.value); } if(el.tagName==='TEXTAREA') el.textContent=el.value; }); localStorage.setItem(getKunci(),wadah.innerHTML); localStorage.setItem('terakhir',document.getElementById('mapel').value+'|'+document.getElementById('kelas').value+'|'+getSemester()+'|'+getJenis()); }
-function muatDraf(){ lagiMuat=true; let s=localStorage.getItem(getKunci()); if(s){document.getElementById('listSoal').innerHTML=s;nomor=document.querySelectorAll('.box').length;} else{document.getElementById('listSoal').innerHTML='';tambahPG();} lagiMuat=false; }
+function muatDraf(){ lagiMuat=true; let s=localStorage.getItem(getKunci()); if(s){document.getElementById('listSoal').innerHTML=s;nomor=document.querySelectorAll('#listSoal .box').length;} else{document.getElementById('listSoal').innerHTML='';tambahPG();} lagiMuat=false; }
 document.getElementById('mapel').onchange=muatDraf;
 document.getElementById('kelas').onchange=muatDraf;
 document.getElementById('semester').onchange=muatDraf;
 document.getElementById('jenisUjian').onchange=muatDraf;
 muatDraf();
 document.addEventListener('input',function(){ simpanDraf(); });
-function pasangTombolGambar(){ document.querySelectorAll('textarea').forEach(t=>{ if(t.dataset.gambar) return; t.dataset.gambar='1'; let b=document.createElement('button'); b.type='button'; b.textContent='📷 Tambah Gambar'; b.style='margin:5px 0;padding:6px 10px;background:#22c55e;color:white;border:none;border-radius:8px;cursor:pointer;display:block'; let inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none'; b.onclick=()=>inp.click(); inp.onchange=()=>{ let f=inp.files[0]; if(!f) return; let r=new FileReader(); r.onload=e=>{ let img=new Image(); img.onload=()=>{ let c=document.createElement('canvas'); let max=800; let w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); let kecil=c.toDataURL('image/jpeg',0.7); let prev=document.createElement('img'); prev.src=kecil; prev.style='max-width:300px;display:block;margin:5px 0;border:1px solid #ddd;border-radius:8px'; t.after(prev); t.value+='\n[GAMBAR]'+kecil; alert('Gambar tos kapasang! Pencet SIMPAN SOAL Bos!'); }; img.src=e.target.result; }; r.readAsDataURL(f); }; t.after(b); t.after(inp); }); }
+function pasangTombolGambar(){ document.querySelectorAll('#listSoal textarea').forEach(t=>{ if(t.dataset.gambar) return; t.dataset.gambar='1'; let b=document.createElement('button'); b.type='button'; b.textContent='📷 Tambah Gambar'; b.style='margin:5px 0;padding:6px 10px;background:#22c55e;color:white;border:none;border-radius:8px;cursor:pointer;display:block'; let inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.style.display='none'; b.onclick=()=>inp.click(); inp.onchange=()=>{ let f=inp.files[0]; if(!f) return; let r=new FileReader(); r.onload=e=>{ let img=new Image(); img.onload=()=>{ let c=document.createElement('canvas'); let max=800; let w=img.width,h=img.height; if(w>max){h=h*max/w;w=max;} c.width=w;c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); let kecil=c.toDataURL('image/jpeg',0.7); let prev=document.createElement('img'); prev.src=kecil; prev.style='max-width:300px;display:block;margin:5px 0;border:1px solid #ddd;border-radius:8px'; t.after(prev); t.value+='\n[GAMBAR]'+kecil; alert('Gambar tos kapasang! Pencet SIMPAN SOAL Bos!'); }; img.src=e.target.result; }; r.readAsDataURL(f); }; t.after(b); t.after(inp); }); }
 setInterval(pasangTombolGambar,1000);
 pasangTombolGambar();
 </script>
