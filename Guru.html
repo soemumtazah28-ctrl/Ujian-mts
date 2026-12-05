@@ -29,7 +29,10 @@ Kunci: B"></textarea><div class="grid2"><button class="kuning" onclick="parseBul
 <button class="hijau" style="width:100%" onclick="simpan()">💾 SIMPAN SOAL (Masih Terkunci)</button>
 <p class="judul">🔐 KONTROL UJIAN SISWA</p>
 <div class="grid2"><button class="hijau" style="background:#2e7d32" onclick="bukaUjian()">🟢 BUKA UJIAN</button><button class="merah" onclick="tutupUjian()">🔴 TUTUP UJIAN</button></div>
-<p style="text-align:center;font-size:11px;color:#888">Klik BUKA saat jam ujian mulai.<br>Klik TUTUP saat jam ujian selesai.</p>
+<p style="text-align:center;font-size:11px;color:#888">Yang atas ini cuma 1 kelas saja (yang dipilih di atas).<br>Klik BUKA saat jam ujian mulai. Klik TUTUP saat jam ujian selesai.</p>
+<p class="judul">🚀 BUKA / TUTUP SEMUA KELAS SEKALIGUS</p>
+<div class="grid2"><button class="hijau" style="background:#1b5e20" onclick="bukaSemuaKelas()">🟢 BUKA SEMUA KELAS<br><span style="font-size:11px;font-weight:400">VII-A, VII-B, VIII-A, VIII-B, IX-A, IX-B</span></button><button class="merah" style="background:#b71c1c" onclick="tutupSemuaKelas()">🔴 TUTUP SEMUA KELAS<br><span style="font-size:11px;font-weight:400">VII-A, VII-B, VIII-A, VIII-B, IX-A, IX-B</span></button></div>
+<p style="text-align:center;font-size:11px;color:#888">Untuk Mapel yang dipilih di atas saja.<br>Contoh: BAHASA INDONESIA = semua kelas B. Indo langsung terbuka.</p>
 <button class="merah" style="width:100%" onclick="hapusSemua()">🗑️ HAPUS SEMUA DATA UJI</button>
 <p id="status" style="text-align:center;font-weight:800"></p></div>
 <script>
@@ -76,6 +79,22 @@ function simpan(){
 }
 function bukaUjian(){ fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"bukaUjian",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis()})}).then(()=>{alert("🟢 UJIAN DIBUKA! Siswa sekarang bisa masuk "+document.getElementById('mapel').value+" "+document.getElementById('kelas').value+" - "+getSemester()+" - "+getJenis());}); }
 function tutupUjian(){ fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"tutupUjian",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis()})}).then(()=>{alert("🔴 UJIAN DITUTUP! Siswa tidak bisa masuk lagi.");}); }
+function bukaSemuaKelas(){
+  let mapel=document.getElementById('mapel').value;
+  if(!confirm("🟢 BUKA SEMUA KELAS?\n\n"+mapel+" - "+getSemester()+" - "+getJenis()+"\nVII-A, VII-B, VIII-A, VIII-B, IX-A, IX-B\n\nSemuanya langsung dibuka, siswa bisa langsung masuk. Lanjut?")) return;
+  document.getElementById('status').innerText="Membuka semua kelas... tunggu 5 detik, jangan klik 2x!";
+  let semua=["VII-A","VII-B","VIII-A","VIII-B","IX-A","IX-B"];
+  let janji=semua.map(k=>fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"bukaUjian",mapel:mapel,kelas:k,semester:getSemester(),jenisUjian:getJenis()})}));
+  Promise.all(janji).then(()=>{ document.getElementById('status').innerText="✅ SEMUA KELAS DIBUKA!"; alert("🟢 BERHASIL!\n\n"+mapel+" semua kelas sudah DIBUKA:\nVII-A, VII-B, VIII-A, VIII-B, IX-A, IX-B\nSiswa sudah bisa masuk."); });
+}
+function tutupSemuaKelas(){
+  let mapel=document.getElementById('mapel').value;
+  if(!confirm("🔴 TUTUP SEMUA KELAS?\n\n"+mapel+" - "+getSemester()+" - "+getJenis()+"\nVII-A, VII-B, VIII-A, VIII-B, IX-A, IX-B\n\nSemuanya langsung ditutup, siswa tidak bisa masuk lagi. Lanjut?")) return;
+  document.getElementById('status').innerText="Menutup semua kelas... tunggu 5 detik, jangan klik 2x!";
+  let semua=["VII-A","VII-B","VIII-A","VIII-B","IX-A","IX-B"];
+  let janji=semua.map(k=>fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"tutupUjian",mapel:mapel,kelas:k,semester:getSemester(),jenisUjian:getJenis()})}));
+  Promise.all(janji).then(()=>{ document.getElementById('status').innerText="✅ SEMUA KELAS DITUTUP!"; alert("🔴 BERHASIL!\n\n"+mapel+" semua kelas sudah DITUTUP:\nVII-A, VII-B, VIII-A, VIII-B, IX-A, IX-B"); });
+}
 function hapusSemua(){ if(prompt("Password Admin:")!=="MTs 2026"){alert("Password Salah!");return;} if(!confirm("YAKIN hapus semua?")) return; fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"hapusData"})}).then(()=>{alert("Semua data terhapus!");}); }
 function downloadTemplate(){ let csv="tipe,soal,a,b,c,d,kunci\n"; csv+="PG,Contoh: Apa ibu kota Indonesia?,Jakarta,Bandung,Surabaya,Medan,A\n"; for(let i=2;i<=50;i++){ csv+="PG,,,,,,\n"; } csv+="ESSAY,Contoh soal essay,,,,,\n"; let blob=new Blob(["\ufeff"+csv],{type:'text/csv'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="Template-50-Soal-"+document.getElementById('mapel').value+"-"+document.getElementById('kelas').value+"-"+getSemester()+"-"+getJenis()+".csv"; a.click(); }
 function uploadTemplate(input){ hapusKotakKosongAwal(); let f=input.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(e){ let lines=e.target.result.split("\n"); let count=0; let lihatUp={}; let dobelUp=""; lines.forEach((line,idx)=>{ if(idx==0||!line.trim()) return; let cols=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c=>c.replace(/^"|"$/g,'').trim()); if(!cols[1]) return; let teksUp=cols[1].trim().toLowerCase(); if(lihatUp[teksUp]){ dobelUp+=cols[1].substring(0,40)+"\n"; return; } lihatUp[teksUp]=1; if(cols[0].toUpperCase().includes("ESSAY")){ tambahEssay(); let boxes=document.querySelectorAll('#listSoal .box'); boxes[boxes.length-1].querySelector('.soal').value=cols[1]; } else { tambahPG(); let boxes=document.querySelectorAll('#listSoal .box'); let b=boxes[boxes.length-1]; b.querySelector('.soal').value=cols[1]||""; b.querySelector('.a').value=cols[2]||""; b.querySelector('.b').value=cols[3]||""; b.querySelector('.c').value=cols[4]||""; b.querySelector('.d').value=cols[5]||""; if(cols[6]) b.querySelector('.kunci').value=cols[6].toUpperCase(); } count++; }); simpanDraf(); if(dobelUp) alert("⚠️ Ada soal dobel di file Template, yang dobel di-skip:\n"+dobelUp); alert("✅ "+count+" soal dari Template berhasil dimuat! Cek dulu, lalu klik SIMPAN SOAL."); }; r.readAsText(f); }
