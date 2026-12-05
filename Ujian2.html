@@ -7,8 +7,8 @@
 <div class="card" id="reviewBox" style="display:none"><h3 style="text-align:center">👀 TINJAU ULANG JAWABAN</h3><p id="reviewWaktu" style="text-align:center;font-weight:800"></p><p id="reviewInfo" style="text-align:center;font-size:13px;color:#555"></p><div id="reviewList" style="max-height:350px;overflow:auto"></div><button class="hijau" onclick="konfirmasiKirim()">✅ YA, KIRIM KE GURU</button><button class="abu" onclick="batalReview()">⬅️ BALIK, CEK LAGI</button><p style="text-align:center;font-size:12px;color:#d32f2f;font-weight:700">⚠️ Kalau sudah dikirim, tidak bisa diubah lagi!</p></div>
 <script>
 const URL_SCRIPT="https://script.google.com/macros/s/AKfycbz2hCqcDkO15hsVd9NSLLrQruVQWUfKwIhBpdc1SFq_1p96tnsPPg-jw_t63PGzxQ/exec";
-let SOAL=[], NAMA="", KELAS_SISWA="", MAPEL_SISWA="", SEMESTER_SISWA="Semester 1 - Ganjil", JENIS_SISWA="Utama", JAWAB_PG={}, JAWAB_ESSAY={}, SUDAH_KIRIM=false, INDEX=0, SISA=60, TIMER=null, SUDAH_LEWAT={}, RAGU={}, YAKIN={}, WAKTU_MULAI=null;
-const JEDA_DETIK=60;
+let SOAL=[], NAMA="", KELAS_SISWA="", MAPEL_SISWA="", SEMESTER_SISWA="Semester 1 - Ganjil", JENIS_SISWA="Utama", JAWAB_PG={}, JAWAB_ESSAY={}, SUDAH_KIRIM=false, INDEX=0, SISA=15, TIMER=null, SUDAH_LEWAT={}, RAGU={}, YAKIN={}, WAKTU_MULAI=null;
+const JEDA_DETIK=15;
 function kunciKirim(){ return "SUDAH_KIRIM_"+KELAS_SISWA+"_"+MAPEL_SISWA+"_"+SEMESTER_SISWA+"_"+JENIS_SISWA+"_"+NAMA.toUpperCase().trim(); }
 function mulai(){
   NAMA=document.getElementById('nama').value.trim();
@@ -33,7 +33,7 @@ function bersihkanTeks(t){ if(!t) return ""; t=String(t); t=t.replace(/\[GAMBAR[
 function hitungSudah(){ let s=0; SOAL.forEach((q,i)=>{ if(q.tipe=="PG"){ if(JAWAB_PG[i]) s++; } else { if(JAWAB_ESSAY[i]&&JAWAB_ESSAY[i].trim()!="") s++; } }); return s; }
 function mulaiTimer(){
   clearInterval(TIMER);
-  if(SUDAH_LEWAT[INDEX]){ let tb=document.getElementById('timerBox'); if(tb){ tb.className="timer-box buka"; tb.innerText="✅ Waktu 1 menit sudah lewat, boleh lanjut!"; } document.getElementById('btnNext').disabled=false; return; }
+  if(SUDAH_LEWAT[INDEX]){ let tb=document.getElementById('timerBox'); if(tb){ tb.className="timer-box buka"; tb.innerText="✅ Waktu 15 detik sudah lewat, boleh lanjut!"; } document.getElementById('btnNext').disabled=false; return; }
   SISA=JEDA_DETIK;
   document.getElementById('btnNext').disabled=true;
   let box=document.getElementById('timerBox');
@@ -45,7 +45,7 @@ function mulaiTimer(){
     if(SISA<=0){
       clearInterval(TIMER);
       SUDAH_LEWAT[INDEX]=true;
-      if(b){ b.className="timer-box buka"; b.innerText="✅ Waktu 1 menit sudah lewat, boleh lanjut!"; }
+      if(b){ b.className="timer-box buka"; b.innerText="✅ Waktu 15 detik sudah lewat, boleh lanjut!"; }
       let n=document.getElementById('btnNext'); if(n) n.disabled=false;
     }
   },1000);
@@ -78,8 +78,8 @@ function tampilSatuSoal(){
   let statusJawab = RAGU[INDEX] ? "🤔 RAGU-RAGU" : (YAKIN[INDEX] ? "✅ YAKIN" : "⏳ BELUM DITANDAI");
   h+="<div class='nav'><button class='btn-yakin "+(YAKIN[INDEX]?"aktif":"")+"' onclick='tandaiYakin()'>✅ YAKIN JAWAB</button><button class='btn-ragu "+(RAGU[INDEX]?"aktif":"")+"' onclick='tandaiRagu()'>🤔 RAGU-RAGU, LEWAT DULU</button></div>";
   h+="<p style='text-align:center;font-weight:800;font-size:13px'>Status soal ini: "+statusJawab+"</p>";
-  h+="<div class='timer-box' id='timerBox'>⏳ Baca & kerjakan dulu... Tunggu 60 detik untuk lanjut</div>";
-  h+="<p style='font-size:12px;text-align:center;color:#888'>⏱️ Tiap soal dikasih waktu 1 menit biar dibaca dulu, jangan asal klik.</p>";
+  h+="<div class='timer-box' id='timerBox'>⏳ Baca & kerjakan dulu... Tunggu 15 detik untuk lanjut</div>";
+  h+="<p style='font-size:12px;text-align:center;color:#888'>⏱️ Tiap soal dikasih waktu 15 detik biar dibaca dulu, jangan asal klik.</p>";
   document.getElementById('soalArea').innerHTML=h;
   document.getElementById('btnPrev').disabled = INDEX==0;
   document.getElementById('btnPrev').style.display = INDEX==0 ? "none" : "block";
@@ -127,7 +127,7 @@ function tandaiRagu(){
 }
 function pindah(arah){
   let ta=document.getElementById('essayNow'); if(ta) JAWAB_ESSAY[INDEX]=ta.value;
-  if(arah==1 && !SUDAH_LEWAT[INDEX] && !RAGU[INDEX]){ alert("⏳ Tunggu dulu! Baca soalnya dulu 1 menit.\nAtau klik RAGU-RAGU kalau mau lewat dulu."); return; }
+  if(arah==1 && !SUDAH_LEWAT[INDEX] && !RAGU[INDEX]){ alert("⏳ Tunggu dulu! Baca soalnya dulu 15 detik.\nAtau klik RAGU-RAGU kalau mau lewat dulu."); return; }
   INDEX+=arah;
   if(INDEX<0) INDEX=0;
   if(INDEX>=SOAL.length) INDEX=SOAL.length-1;
