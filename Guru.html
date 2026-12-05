@@ -41,6 +41,15 @@ function tambahPG(){ nomor++; let d=document.createElement('div'); d.className='
 function tambahEssay(){ nomor++; let d=document.createElement('div'); d.className='box'; d.style.background='#e8f5e9'; d.innerHTML="<b>✍️ Soal ESSAY "+nomor+"</b><button class='hapus' onclick='this.parentElement.remove()'>Hapus</button><textarea class='soal' placeholder='Tulis soal essay disini...'></textarea><input type='hidden' class='tipe' value='ESSAY'>"; document.getElementById('listSoal').appendChild(d); pasangTombolGambar(); }
 let lagiMenyimpan=false;
 let sudahSimpan={}; try{ sudahSimpan=JSON.parse(localStorage.getItem('sudah_simpan')||'{}'); }catch(e){ sudahSimpan={}; }
+function bersihkanSetelahSimpan(){
+  document.getElementById('bulkSoal').value='';
+  document.getElementById('bulkInfo').innerText='✅ Soal sudah tersimpan, tempelan dibersihkan. Silahkan tempel soal baru.';
+  document.getElementById('listSoal').innerHTML='';
+  nomor=0;
+  localStorage.removeItem(getKunci());
+  tambahPG();
+  simpanDraf();
+}
 function simpan(){
   if(lagiMenyimpan){ alert("Lagi menyimpan, tunggu bentar bos..."); return; }
   let boxes=document.querySelectorAll('#listSoal .box'); if(boxes.length==0){alert("Belum ada soal!");return;}
@@ -53,7 +62,7 @@ function simpan(){
   if(sudahSimpan[kunciMK]){ if(!confirm("⚠️ PERHATIAN!\n\n"+kunciMK+" ini SUDAH PERNAH DISIMPAN tanggal "+sudahSimpan[kunciMK]+".\n\nKalau SIMPAN lagi, soal lama bisa KETIMPA / DOBEL di Sheet.\n\nYakin mau simpan lagi? OK = timpa, Cancel = batal, cek lagi Mapel/Kelas/Semester/Jenis.")){ return; } }
   let soalList=[]; boxes.forEach(b=>{ let t=b.querySelector('.tipe').value; if(t=="PG") soalList.push({tipe:"PG",soal:b.querySelector('.soal').value,a:b.querySelector('.a').value,b:b.querySelector('.b').value,c:b.querySelector('.c').value,d:b.querySelector('.d').value,kunci:b.querySelector('.kunci').value}); else soalList.push({tipe:"ESSAY",soal:b.querySelector('.soal').value}); });
   lagiMenyimpan=true; document.getElementById('status').innerText="Menyimpan... Jangan klik 2x!";
-  fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"simpanSoal",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis(),soalList:soalList})}).then(()=>{ sudahSimpan[kunciMK]=new Date().toLocaleString('id-ID'); localStorage.setItem('sudah_simpan',JSON.stringify(sudahSimpan)); lagiMenyimpan=false; document.getElementById('status').innerText="✅ SOAL TERSIMPAN TAPI MASIH TERKUNCI! Klik BUKA UJIAN kalau sudah waktunya."; alert("Soal tersimpan, tapi SISWA BELUM BISA BUKA. Klik tombol BUKA UJIAN saat jam ujian!"); });
+  fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"simpanSoal",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis(),soalList:soalList})}).then(()=>{ sudahSimpan[kunciMK]=new Date().toLocaleString('id-ID'); localStorage.setItem('sudah_simpan',JSON.stringify(sudahSimpan)); lagiMenyimpan=false; document.getElementById('status').innerText="✅ SOAL TERSIMPAN TAPI MASIH TERKUNCI! Klik BUKA UJIAN kalau sudah waktunya."; bersihkanSetelahSimpan(); alert("Soal tersimpan, tapi SISWA BELUM BISA BUKA. Klik tombol BUKA UJIAN saat jam ujian!"); });
 }
 function bukaUjian(){ fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"bukaUjian",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis()})}).then(()=>{alert("🟢 UJIAN DIBUKA! Siswa sekarang bisa masuk "+document.getElementById('mapel').value+" "+document.getElementById('kelas').value+" - "+getSemester()+" - "+getJenis());}); }
 function tutupUjian(){ fetch(URL_SCRIPT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:"tutupUjian",mapel:document.getElementById('mapel').value,kelas:document.getElementById('kelas').value,semester:getSemester(),jenisUjian:getJenis()})}).then(()=>{alert("🔴 UJIAN DITUTUP! Siswa tidak bisa masuk lagi.");}); }
@@ -97,8 +106,9 @@ function parseBulk(){
     }
   });
   simpanDraf();
-  document.getElementById('bulkInfo').innerText="✅ Berhasil jadi "+berhasil+" soal! Cek dulu, lalu klik SIMPAN SOAL.";
-  alert("✅ "+berhasil+" soal berhasil dibuat dari tempelan!\nCek dulu, lalu SIMPAN.");
+  document.getElementById('bulkSoal').value='';
+  document.getElementById('bulkInfo').innerText="✅ Berhasil jadi "+berhasil+" soal! Tempelan sudah dibersihkan. Cek dulu, lalu klik SIMPAN SOAL.";
+  alert("✅ "+berhasil+" soal berhasil dibuat dari tempelan!\nTempelan sudah dibersihkan. Cek dulu, lalu SIMPAN.");
 }
 let lagiMuat=false;
 function getKunci(){ return 'draf_' + document.getElementById('mapel').value + '_' + document.getElementById('kelas').value + '_' + getSemester() + '_' + getJenis(); }
